@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DiSC Assessment</title>
+  <style>
+    :root{
+      --blue:#2563eb;
+      --blue-dark:#1d4ed8;
+      --border:#e5e7eb;
+      --text:#111827;
+      --muted:#6b7280;
+      --danger:#dc2626;
+    }
+    html,body{margin:0;padding:0;background:#fff;color:var(--text);font-family:Arial, Helvetica, sans-serif;}
+    .container{max-width:820px;margin:0 auto;padding:16px;}
+    h1,h2,h3{font-family:Georgia, serif;}
+    h1{font-size:28px;text-align:center;margin:8px 0 16px}
+    .card{border:1px solid var(--border);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04);margin-bottom:16px;background:#fff;}
+    .card .content{padding:16px;}
+    .btn{display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--border);padding:10px 14px;background:#fff;cursor:pointer;font-weight:600}
+    .btn:active{transform:scale(.98)}
+    .btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+    .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+    .btn.primary:hover{background:var(--blue-dark)}
+    .btn.full{width:100%}
+    .row{display:flex;align-items:center;gap:12px}
+    .word{flex:1;min-width:8rem}
+    .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-width:224px}
+    .num-btn{padding:10px 0}
+    .num-btn.selected{outline:3px solid var(--blue);outline-offset:1px}
+    .muted{color:var(--muted);font-size:14px}
+    .error{color:var(--danger);font-size:14px;margin-top:8px}
+    ul {margin: 0 0 0 1rem; padding: 0;}
+    li {margin: 6px 0;}
+    @media (max-width:560px){
+      .row{flex-direction:column;align-items:stretch}
+      .grid4{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>DiSC Assessment</h1>
+
+    <div class="card">
+      <div class="content">
+        <p><strong style="font-family:Georgia,serif;">How to rank each set</strong></p>
+        <ul class="muted">
+          <li>Choose each number <strong>once per row</strong>:
+            <span>4 = Most Like Me</span>,
+            <span>3 = Somewhat Like Me</span>,
+            <span>2 = Less Like Me</span>,
+            <span>1 = Least Like Me</span>.
+          </li>
+          <li>Tap a number to assign it. Used numbers are disabled for the other words in the set.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="questions"></div>
+
+    <button id="submitBtn" class="btn primary full" disabled>Submit</button>
+    <div id="incompleteMsg" class="error" style="display:none;">Please complete all rankings before submitting.</div>
+
+    <div id="resultsCard" class="card" style="display:none;margin-top:16px;">
+      <div class="content">
+        <h2 style="margin-top:0;">Your Results</h2>
+        <ul id="resultsList"></ul>
+        <p id="primaryStyle" style="margin-top:12px;font-weight:700;"></p>
+        <p id="primaryDesc" class="muted" style="margin-top:6px;"></p>
+        <button id="retakeBtn" class="btn primary" style="margin-top:12px;">Retake</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      [
+        { word: "Enthusiastic", type: "I" },
+        { word: "Bold", type: "D" },
+        { word: "Conscientious", type: "C" },
+        { word: "Friendly", type: "S" },
+      ],
+      [
+        { word: "Logical", type: "C" },
+        { word: "Attractive", type: "I" },
+        { word: "Good-natured", type: "S" },
+        { word: "Outspoken", type: "D" },
+      ],
+      [
+        { word: "Agreeable", type: "S" },
+        { word: "Outgoing", type: "I" },
+        { word: "Daring", type: "D" },
+        { word: "Careful", type: "C" },
+      ],
+      [
+        { word: "Strong-willed", type: "D" },
+        { word: "Tactful", type: "C" },
+        { word: "Sympathetic", type: "S" },
+        { word: "Charming", type: "I" },
+      ],
+      [
+        { word: "Gentle", type: "S" },
+        { word: "Well-disciplined", type: "C" },
+        { word: "Talkative", type: "I" },
+        { word: "Charming", type: "D" },
+      ],
+      [
+        { word: "Competitive", type: "D" },
+        { word: "Even-tempered", type: "S" },
+        { word: "Good Mixer", type: "I" },
+        { word: "Thorough", type: "C" },
+      ],
+      [
+        { word: "Sociable", type: "I" },
+        { word: "Dominant", type: "D" },
+        { word: "Controlled", type: "C" },
+        { word: "Easygoing", type: "S" },
+      ],
+      [
+        { word: "Reserved", type: "C" },
+        { word: "Appealing", type: "I" },
+        { word: "Kind", type: "S" },
+        { word: "Direct", type: "D" },
+      ],
+      [
+        { word: "High-spirited", type: "I" },
+        { word: "Amiable", type: "S" },
+        { word: "Vigorous", type: "D" },
+        { word: "Accurate", type: "C" },
+      ],
+      [
+        { word: "Restless", type: "D" },
+        { word: "Expressive", type: "I" },
+        { word: "Diplomatic", type: "C" },
+        { word: "Considerate", type: "S" },
+      ],
+    ];
+
+    const styleDescriptions = {
+      D: "Dominance: Results-oriented, direct, and competitive. They thrive on challenges and value efficiency.",
+      I: "Influence: Enthusiastic, persuasive, and sociable. They excel at motivating others and building connections.",
+      S: "Steadiness: Patient, supportive, and dependable. They value harmony, cooperation, and consistency.",
+      C: "Conscientiousness: Detail-oriented, analytical, and precise. They value accuracy, quality, and structure.",
+    };
+
+    const state = { responses: {} };
+    const el = {
+      questions: document.getElementById('questions'),
+      submit: document.getElementById('submitBtn'),
+      incomplete: document.getElementById('incompleteMsg'),
+      resultsCard: document.getElementById('resultsCard'),
+      resultsList: document.getElementById('resultsList'),
+      primaryStyle: document.getElementById('primaryStyle'),
+      primaryDesc: document.getElementById('primaryDesc'),
+      retake: document.getElementById('retakeBtn'),
+    };
+
+    function renderQuestions(){
+      el.questions.innerHTML = "";
+      questions.forEach((group, qIndex) => {
+        const card = document.createElement('div');
+        card.className = "card";
+        const content = document.createElement('div');
+        content.className = "content";
+        const title = document.createElement('p');
+        title.textContent = `Question ${qIndex + 1}`;
+        title.style.fontFamily = "Georgia, serif";
+        title.style.fontWeight = "700";
+        content.appendChild(title);
+        group.forEach(item => {
+          const row = document.createElement('div');
+          row.className = "row";
+          const word = document.createElement('span');
+          word.className = "word";
+          word.textContent = item.word;
+          row.appendChild(word);
+          const grid = document.createElement('div');
+          grid.className = "grid4";
+          [4,3,2,1].forEach(num => {
+            const btn = document.createElement('button');
+            btn.className = "btn num-btn";
+            btn.textContent = String(num);
+            const currentGroup = state.responses[qIndex] || {};
+            const selectedVal = currentGroup[item.word]?.value;
+            const usedByOther = Object.entries(currentGroup).some(([w,v]) => v.value === num && w !== item.word);
+            if(selectedVal === num){ btn.classList.add('selected'); }
+            if(usedByOther){ btn.disabled = true; }
+            btn.addEventListener('click', () => handleSelect(qIndex, item.word, item.type, num));
+            grid.appendChild(btn);
+          });
+          row.appendChild(grid);
+          content.appendChild(row);
+        });
+        card.appendChild(content);
+        el.questions.appendChild(card);
+      });
+    }
+
+    function handleSelect(qIndex, word, type, value){
+      const current = state.responses[qIndex] || {};
+      const updated = Object.fromEntries(Object.entries(current).filter(([k,v]) => v.value !== value));
+      updated[word] = { type, value };
+      state.responses[qIndex] = updated;
+      el.incomplete.style.display = "none";
+      updateSubmitEnabled();
+      renderQuestions();
+    }
+
+    function allAnswered(){
+      return questions.every((_, qIndex) => {
+        const group = state.responses[qIndex];
+        if(!group) return false;
+        const values = Object.values(group).map(g => g.value);
+        return [1,2,3,4].every(n => values.includes(n));
+      });
+    }
+
+    function updateSubmitEnabled(){
+      el.submit.disabled = !allAnswered();
+    }
+
+    function calculateResults(){
+      const scores = { D:0, I:0, S:0, C:0 };
+      Object.values(state.responses).forEach(group => {
+        Object.values(group).forEach(({type, value}) => { scores[type]+=value; });
+      });
+      return scores;
+    }
+
+    function showResults(){
+      const scores = calculateResults();
+      el.resultsList.innerHTML = "";
+      Object.entries(scores).forEach(([k,v]) => {
+        const li = document.createElement('li');
+        li.textContent = `${k}: ${v} – ${styleDescriptions[k]}`;
+        el.resultsList.appendChild(li);
+      });
+      const primary = Object.keys(scores).reduce((a,b) => scores[a]>scores[b]?a:b);
+      el.primaryStyle.innerHTML = `Your Primary Style: <span style="color:var(--blue)">${primary}</span>`;
+      el.primaryDesc.textContent = styleDescriptions[primary];
+      el.resultsCard.style.display = "block";
+      window.scrollTo({ top: el.resultsCard.offsetTop-8, behavior:'smooth'});
+    }
+
+    function resetAll(){
+      state.responses = {};
+      renderQuestions();
+      updateSubmitEnabled();
+      el.resultsCard.style.display = "none";
+      el.incomplete.style.display = "none";
+      window.scrollTo({ top: 0, behavior:'smooth'});
+    }
+
+    el.submit.addEventListener('click', () => {
+      if(!allAnswered()){ el.incomplete.style.display="block"; return; }
+      showResults();
+    });
+    el.retake.addEventListener('click', resetAll);
+
+    renderQuestions();
+    updateSubmitEnabled();
+  </script>
+</body>
+</html>
