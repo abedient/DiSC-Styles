@@ -54,7 +54,7 @@
             <span>2 = Less Like Me</span>,
             <span>1 = Least Like Me</span>.
           </li>
-          <li>Tap a number to assign it. Used numbers are disabled for the other words in the set.</li>
+          <li>Tap a number to assign it. Tap it again to <strong>undo</strong>. Used numbers are disabled for the other words in the set.</li>
         </ul>
       </div>
     </div>
@@ -76,6 +76,7 @@
   </div>
 
   <script>
+    // 10 sets of words (with Question 5 last word changed to Pioneering)
     const questions = [
       [
         { word: "Enthusiastic", type: "I" },
@@ -105,7 +106,7 @@
         { word: "Gentle", type: "S" },
         { word: "Well-disciplined", type: "C" },
         { word: "Talkative", type: "I" },
-        { word: "Charming", type: "D" },
+        { word: "Pioneering", type: "D" },
       ],
       [
         { word: "Competitive", type: "D" },
@@ -183,11 +184,18 @@
             const btn = document.createElement('button');
             btn.className = "btn num-btn";
             btn.textContent = String(num);
+
             const currentGroup = state.responses[qIndex] || {};
             const selectedVal = currentGroup[item.word]?.value;
             const usedByOther = Object.entries(currentGroup).some(([w,v]) => v.value === num && w !== item.word);
-            if(selectedVal === num){ btn.classList.add('selected'); }
-            if(usedByOther){ btn.disabled = true; }
+
+            if(selectedVal === num){
+              btn.classList.add('selected');
+            }
+            if(usedByOther){
+              btn.disabled = true;
+            }
+
             btn.addEventListener('click', () => handleSelect(qIndex, item.word, item.type, num));
             grid.appendChild(btn);
           });
@@ -199,14 +207,25 @@
       });
     }
 
+    // Updated: clicking the same number again UNDOES the selection (deselect)
     function handleSelect(qIndex, word, type, value){
       const current = state.responses[qIndex] || {};
-      const updated = Object.fromEntries(Object.entries(current).filter(([k,v]) => v.value !== value));
-      updated[word] = { type, value };
-      state.responses[qIndex] = updated;
+      const currentlySelected = current[word]?.value;
+
+      if (currentlySelected === value) {
+        // Deselect this word entirely
+        delete current[word];
+        state.responses[qIndex] = current;
+      } else {
+        // Assign value, but ensure uniqueness in this row:
+        const updated = Object.fromEntries(Object.entries(current).filter(([k,v]) => v.value !== value));
+        updated[word] = { type, value };
+        state.responses[qIndex] = updated;
+      }
+
       el.incomplete.style.display = "none";
       updateSubmitEnabled();
-      renderQuestions();
+      renderQuestions(); // refresh buttons/disabled state
     }
 
     function allAnswered(){
